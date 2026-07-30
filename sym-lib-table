@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "HiroseCard")(type "KiCad")(uri "${KIPRJMOD}/libraries/HiroseCard.kicad_sym")(options "")(descr "Hirose DM1 series full-size SD card connector symbols (DM1AA-SF-PEJ82)"))
+)
