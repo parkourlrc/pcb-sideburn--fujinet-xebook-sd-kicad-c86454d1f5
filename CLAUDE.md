@@ -11,11 +11,51 @@ side-mounted, user-accessible slot (MacBook-style side-entry push-push) elsewher
 XEBook case, wired in parallel to the same SPI bus via a JST pigtail. See `README.md` for
 the full description.
 
-Status: schematic hand-authored and ERC clean (`kicad-cli sch erc`, 0 violations). PCB
-routed by hand in the KiCad GUI, DRC/schematic-parity clean (0 violations, 0 unrouted
-items). Board outline finalized at 38mm x 47mm. Fab package generated in `Fab/`
-(Gerbers/drill/BOM/CPL, JLCPCB-formatted variants, zipped bundle) via `kicad-cli`. Not yet
-ordered — case mechanical fit is still being worked out separately.
+Status: **shipped** — rev 1.0 fabricated at **JLCPCB** (not PCBWay; the main board went to
+PCBWay under order `T-1D22W845207A`, this one and the LED board were ordered separately at
+JLCPCB) and already shipped as of 2026-08-01. Schematic hand-authored and ERC clean
+(`kicad-cli sch erc`, 0 violations); PCB routed by hand in the KiCad GUI, 0 unrouted items.
+Board outline 38mm x 47mm.
+
+**Rev 1.0 is past the point of any file revision.** The 1.1 package below is for a *future*
+order only — do not attempt to send it to JLCPCB against the shipped order. The boards in
+transit get the manual GND bridge described further down instead.
+
+The shipped boards **work as-is**; the bridge is an EMI improvement, not a repair. Verified
+2026-08-02 against the as-built state: **0 unconnected items**, all **9 GND pads** joined by
+**31 track/via segments**. GND was fully routed in copper precisely *because* the pour
+carried no net, so nothing depended on it. Same conclusion as the main board.
+
+`Fab/` was restructured 2026-08-01: the as-sent package now lives frozen in
+`Fab/as-built-1.0-JLCPCB/`, with the new revision alongside it in
+`Fab/Gerbers-FN32ROV-XEBook-SD-1.1/` + `FN32ROV-XEBook-SD-KiCad-Fab-1.1.zip`. Verified 1.1
+vs 1.0: F.Cu, B.Cu and the PTH drill (13 → 66 hits, exactly +53) differ; mask, paste,
+silkscreen and Edge.Cuts are **byte-identical**. BOM/CPL copied verbatim, not regenerated.
+
+⚠️ When re-exporting this board, do **not** pass `--subtract-soldermask` — the SD board's
+1.0 gerbers were exported without it (`%LPC`=0 in F_Silkscreen), unlike the main board,
+which requires it. See the main board's `CLAUDE.md`, "Export settings", for the full recipe
+and the verification method.
+
+Two things found by the post-order audit and since changed in source (so the files no
+longer match the as-ordered `Fab/` package — that package is the as-built record and must
+not be regenerated):
+
+- The copper pour was on **no net** — a floating 1400mm² F.Cu / 1605mm² B.Cu plane, not
+  ground. Now assigned to `/GND` and refilled. The ordered boards get a manual rework
+  instead: the GND via at **(15.90, 9.59)**, between MH1 and J1 near the back edge, sits
+  0.80mm from the pour edge on **both** layers — bridge it there. See the main board's
+  `CLAUDE.md`, "Design review", for the full context.
+
+  **Completed in source 2026-08-01** — this board is now **DRC-clean (0 violations, 0
+  unconnected)**. 53 stitching vias added on a 4mm grid (GND vias **1 → 59**; 4mm is ample
+  here since this board carries only SPI, no radio), `island_removal_mode` set to "Always",
+  and `min_resolved_spokes` lowered 2 → 1 in `.kicad_pro` to clear the single
+  `starved_thermal` on `J1` pad 2 (it read `actual 1` — connected, just one spoke). Pour is
+  1490mm² F.Cu / 1610mm² B.Cu. Nothing moved: all 5 footprint positions identical, 70 → 70
+  track segments, outline 38.150 × 47.150mm unchanged. See the main board's `CLAUDE.md` for
+  the via-placement method and the in-place-DRC caveat.
+- The DAT1/DAT2 pull-up discrepancy described under "Interface contract" below.
 
 ## Interface contract with the main board
 
@@ -39,9 +79,19 @@ Pull-up resistors for the SPI lines and the card-detect line live on the **main*
 (R17/R18/R19/R23), not here — same pattern as the LED board's current-limiting resistors.
 This board is wired straight through, pin-for-pin, no pull-ups.
 
-SD1 pins 8/9 (DAT1/DAT2) and WP are **not connected** — matching how the onboard SD1 on
-the main board also leaves DAT1/DAT2 unconnected (SPI mode only, not the 4-bit SD bus).
-The 7-pin JST budget has no line for WP either.
+SD1 pins 8/9 (DAT1/DAT2) and WP are **not connected** (SPI mode only, not the 4-bit SD
+bus). The 7-pin JST budget has no line for WP either.
+
+⚠️ **Correction (2026-07-31 audit):** this used to claim the main board's onboard SD1 also
+leaves DAT1/DAT2 unconnected. It does not — the original FN32ROV-1.7.1 and our main board
+both pull them up: `SD1.8 (DAT1) → R27 → 3V3` and `SD1.1 (DAT2) → R28 → 3V3`. Those
+resistors connect **only to the onboard socket**; J_SD1 is 7-pin and carries no DAT1/DAT2
+line, so a card in *this* board runs with DAT1/DAT2 floating, unlike the original design.
+
+Usually tolerated in SPI mode, and the boards are already fabricated, so don't
+pre-emptively rework. If cards enumerate unreliably or draw odd current, add two 10kΩ from
+SD1 pins 8 and 9 to 3V3 — the contact row is 2.5mm pitch, workable by hand. Add them in
+copper on the next spin.
 
 J1 is wired in parallel to the onboard microSD socket on the main board, not through a
 mux/switch — only one card should be inserted at a time (inserting cards in both sockets
