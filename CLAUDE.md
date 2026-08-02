@@ -28,9 +28,22 @@ carried no net, so nothing depended on it. Same conclusion as the main board.
 
 `Fab/` was restructured 2026-08-01: the as-sent package now lives frozen in
 `Fab/as-built-1.0-JLCPCB/`, with the new revision alongside it in
-`Fab/Gerbers-FN32ROV-XEBook-SD-1.1/` + `FN32ROV-XEBook-SD-KiCad-Fab-1.1.zip`. Verified 1.1
-vs 1.0: F.Cu, B.Cu and the PTH drill (13 → 66 hits, exactly +53) differ; mask, paste,
-silkscreen and Edge.Cuts are **byte-identical**. BOM/CPL copied verbatim, not regenerated.
+`Fab/Gerbers-FN32ROV-XEBook-SD-1.1/` + `FN32ROV-XEBook-SD-KiCad-Fab-1.1.zip`. BOM/CPL copied
+verbatim, not regenerated — footprint positions have never moved, so they stay valid.
+
+**1.1 vs 1.0 (regenerated 2026-08-02, after the B.SilkS logo import):**
+
+| Layer | Result |
+|---|---|
+| F.Cu / B.Cu | **differ** — grounded pour, island removal, +53 vias, 10 vias relocated |
+| PTH drill | **differ** — 13 → 66 hits (+53) |
+| B.Silkscreen | **differs** — `SD Card Breakout / ©2026 Sideburn Studios` converted from `gr_text` to 64 `gr_poly` outlines |
+| F.Silkscreen, F/B Mask, F/B Paste, NPTH, Edge.Cuts | byte-identical |
+
+⚠️ The earlier claim that "silkscreen is byte-identical" was true only before the logo
+import. Re-verify with the strip-timestamps-and-`cmp` method rather than trusting this
+table after any edit — `%TF.CreationDate`, the `; DRILL file` header and the `.gbrjob`
+`CreationDate` change on every export and will otherwise mask what really moved.
 
 ⚠️ When re-exporting this board, do **not** pass `--subtract-soldermask` — the SD board's
 1.0 gerbers were exported without it (`%LPC`=0 in F_Silkscreen), unlike the main board,
