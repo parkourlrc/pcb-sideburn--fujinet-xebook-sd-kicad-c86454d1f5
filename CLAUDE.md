@@ -169,3 +169,15 @@ Same as the main board and LED board:
   (`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3.9`,
   which has a working `pcbnew` module, unlike the system `python3`) rather than
   hand-written, per the main/LED board pattern.
+
+## Fab package 1.2 (2026-10-15)
+
+`Fab/Gerbers-FN32ROV-XEBook-SD-1.2/` + `FN32ROV-XEBook-SD-KiCad-Fab-1.2.zip`. Adds the J1
+pin-1 silkscreen marker. Generated with `kicad-cli` 9.0.7. DRC clean.
+
+**The B.SilkS logo also moved** in the same edit — 5.03mm left and 3.22mm down (pure
+translation of all 64 `gr_poly`, no scale or rotation). Reviewed and kept. It now sits 1.13mm
+from the bottom board edge, down from 4.35mm, which is still inside the outline but noticeably
+tighter; worth a look if the logo ever needs repositioning.
+
+Copper, paste, mask, drill and outline unchanged. BOM and CPL carried over byte-identical.
